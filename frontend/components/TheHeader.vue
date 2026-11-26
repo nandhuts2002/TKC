@@ -56,8 +56,8 @@ onMounted(() => {
       </nav>
 
       <div class="tools">
-        <button aria-label="Search"><Icon name="search" :size="20" /></button>
-        <button aria-label="Account" class="hide-sm"><Icon name="user" :size="20" /></button>
+        <button aria-label="Search" @click="go('shop')"><Icon name="search" :size="20" /></button>
+        <NuxtLink to="/login" aria-label="Account" class="hide-sm account"><Icon name="user" :size="20" /></NuxtLink>
         <button aria-label="Cart" class="cart" @click="go('shop')">
           <Icon name="cart" :size="20" />
           <span class="badge" :key="cart">{{ cart }}</span>

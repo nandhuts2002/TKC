@@ -4,6 +4,12 @@ const base = process.env.NUXT_APP_BASE_URL || '/'
 export default defineNuxtConfig({
   compatibilityDate: '2025-01-01',
   devtools: { enabled: false },
+  runtimeConfig: {
+    public: {
+      apiBase: process.env.NUXT_PUBLIC_API_BASE || 'http://localhost:3001/api',
+      uploadBase: process.env.NUXT_PUBLIC_UPLOAD_BASE || 'http://localhost:3001'
+    }
+  },
   css: ['~/assets/css/main.css'],
   app: {
     baseURL: base,

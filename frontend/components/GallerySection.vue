@@ -1,8 +1,10 @@
 <script setup lang="ts">
-const all = useGallery()
+const { base, uploadBase } = useApi()
+const fallback = useGallery()
+const all = ref<any[]>(fallback)
 const tabs = ['All', 'Machinery', 'Plantation'] as const
 const tab = ref<(typeof tabs)[number]>('All')
-const items = computed(() => (tab.value === 'All' ? all : all.filter((i) => i.group === tab.value)))
+const items = computed(() => (tab.value === 'All' ? all.value : all.value.filter((i) => i.group === tab.value)))
 const current = ref<number | null>(null)
 
 const open = (i: number) => (current.value = i)
@@ -22,7 +24,17 @@ function onKey(e: KeyboardEvent) {
 watch(current, (v) => {
   if (import.meta.client) document.body.style.overflow = v === null ? '' : 'hidden'
 })
-onMounted(() => window.addEventListener('keydown', onKey))
+function imageUrl(image: string) { return image?.startsWith('/uploads/') ? `${uploadBase}${image}` : image }
+onMounted(async () => {
+  window.addEventListener('keydown', onKey)
+  try {
+    const response = await fetch(`${base}/content/gallery`)
+    if (response.ok) {
+      const managed = await response.json()
+      if (managed.length) all.value = managed.map((item: any) => ({ src: item.image, title: item.title, caption: item.caption, group: item.group }))
+    }
+  } catch {}
+})
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
   document.body.style.overflow = ''
@@ -44,7 +56,7 @@ onBeforeUnmount(() => {
 
       <div class="grid">
         <button v-for="(it, i) in items" :key="it.src" class="tile" :aria-label="`View ${it.title}`" @click="open(i)">
-          <img :src="asset(it.src)" :alt="it.title" loading="lazy" />
+          <img :src="imageUrl(it.src)" :alt="it.title" loading="lazy" />
           <span class="cap"><b>{{ it.title }}</b><small>{{ it.group }}</small></span>
         </button>
       </div>
@@ -55,7 +67,7 @@ onBeforeUnmount(() => {
         <button class="x" aria-label="Close" @click="close"><Icon name="close" :size="26" /></button>
         <button class="nav prev" aria-label="Previous" @click="step(-1)"><Icon name="arrow" :size="24" /></button>
         <figure>
-          <img :src="asset(items[current].src)" :alt="items[current].title" />
+          <img :src="imageUrl(items[current].src)" :alt="items[current].title" />
           <figcaption><b>{{ items[current].title }}</b><span>{{ items[current].caption }}</span></figcaption>
         </figure>
         <button class="nav next" aria-label="Next" @click="step(1)"><Icon name="arrow" :size="24" /></button>
