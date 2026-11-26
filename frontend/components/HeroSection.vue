@@ -79,9 +79,9 @@ onBeforeUnmount(() => ctx?.revert())
           <a href="#story" class="btn btn-primary" @click.prevent="scrollTo('#story')">
             Our Story <Icon name="arrow" :size="16" />
           </a>
-          <a href="#shop" class="btn btn-ghost" @click.prevent="scrollTo('#shop')">
-            <Icon name="bag" :size="18" /> Shop Our Spices
-          </a>
+          <NuxtLink to="/shop" class="btn btn-ghost">
+            <Icon name="bag" :size="18" /> Shop Now
+          </NuxtLink>
         </div>
       </div>
     </div>

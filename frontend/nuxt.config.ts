@@ -6,8 +6,8 @@ export default defineNuxtConfig({
   devtools: { enabled: false },
   runtimeConfig: {
     public: {
-      apiBase: process.env.NUXT_PUBLIC_API_BASE || 'http://localhost:3001/api',
-      uploadBase: process.env.NUXT_PUBLIC_UPLOAD_BASE || 'http://localhost:3001'
+      apiBase: process.env.NUXT_PUBLIC_API_BASE || 'http://localhost:3010/api',
+      uploadBase: process.env.NUXT_PUBLIC_UPLOAD_BASE || 'http://localhost:3010'
     }
   },
   css: ['~/assets/css/main.css'],

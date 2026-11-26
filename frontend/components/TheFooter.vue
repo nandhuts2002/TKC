@@ -8,7 +8,12 @@ function submit() {
   done.value = true
 }
 const quick = [['Home', '#home'], ['About Us', '#about'], ['Our Story', '#story'], ['Our Crops', '#crops'], ['Gallery', '#gallery']]
-const help = [['Shop', '#shop'], ['My Account', '#home'], ['Track Order', '#home'], ['Contact Us', '#footer']]
+const help = [
+  ['Shop Now', '/shop', true],
+  ['My Account', '/login', true],
+  ['Track Order', '/shop?view=orders', true],
+  ['Contact Us', '#footer', false]
+] as const
 </script>
 
 <template>
@@ -25,7 +30,10 @@ const help = [['Shop', '#shop'], ['My Account', '#home'], ['Track Order', '#home
       </div>
       <div class="col">
         <h4>Help</h4>
-        <a v-for="[l, h] in help" :key="l" :href="h" @click.prevent="scrollTo(h)">{{ l }}</a>
+        <template v-for="[l, h, isRoute] in help" :key="l">
+          <NuxtLink v-if="isRoute" :to="h">{{ l }}</NuxtLink>
+          <a v-else :href="h" @click.prevent="scrollTo(h)">{{ l }}</a>
+        </template>
       </div>
       <div class="col news">
         <h4>Stay Connected</h4>

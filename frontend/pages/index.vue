@@ -1,8 +1,10 @@
 <script setup lang="ts">
+let mutations: MutationObserver | undefined
+
 onMounted(() => {
-  const targets = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'))
   const show = (el: HTMLElement) => el.classList.add('revealed')
-  if (!('IntersectionObserver' in window)) return targets.forEach(show)
+  const all = () => Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]:not(.revealed)'))
+  if (!('IntersectionObserver' in window)) return all().forEach(show)
 
   const observer = new IntersectionObserver(
     (entries) => entries.filter((entry) => entry.isIntersecting).forEach((entry, index) => {
@@ -13,12 +15,27 @@ onMounted(() => {
     }),
     { rootMargin: '0px 0px -6% 0px', threshold: 0 }
   )
-  targets.forEach((target) => observer.observe(target))
+  all().forEach((target) => observer.observe(target))
 
-  setTimeout(() => targets.forEach((target) => {
+  // Content that renders after mount (e.g. products loaded from the API replace the
+  // placeholder cards) must be picked up too, otherwise it stays invisible.
+  mutations = new MutationObserver((records) => {
+    for (const r of records) {
+      r.addedNodes.forEach((node) => {
+        if (!(node instanceof HTMLElement)) return
+        if (node.matches('[data-reveal]')) observer.observe(node)
+        node.querySelectorAll<HTMLElement>('[data-reveal]').forEach((el) => observer.observe(el))
+      })
+    }
+  })
+  mutations.observe(document.querySelector('main') || document.body, { childList: true, subtree: true })
+
+  setTimeout(() => all().forEach((target) => {
     if (target.getBoundingClientRect().top < window.innerHeight) show(target)
   }), 1800)
 })
+
+onBeforeUnmount(() => mutations?.disconnect())
 </script>
 
 <template>

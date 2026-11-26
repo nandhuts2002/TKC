@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const cart = useState('cart', () => 0)
+const { cartCount, user, initStore } = useStore()
 const scrolled = ref(false)
 const open = ref(false)
 const cropsOpen = ref(false)
@@ -13,9 +13,13 @@ const links = [
   { label: 'Our Crops', id: 'crops', children: ['Cardamom', 'Black Pepper', 'Coffee'] },
   { label: 'Processing', id: 'processing' },
   { label: 'Gallery', id: 'gallery' },
-  { label: 'Farming Philosophy', id: 'philosophy' },
-  { label: 'Shop', id: 'shop' }
+  { label: 'Farming Philosophy', id: 'philosophy' }
 ]
+
+const accountLink = computed(() => {
+  if (!user.value) return '/login'
+  return user.value.role === 'admin' ? '/admin' : '/shop?view=orders'
+})
 
 function go(id: string) {
   open.value = false
@@ -24,6 +28,7 @@ function go(id: string) {
 }
 
 onMounted(() => {
+  initStore()
   const onScroll = () => (scrolled.value = window.scrollY > 40)
   onScroll()
   window.addEventListener('scroll', onScroll, { passive: true })
@@ -50,19 +55,24 @@ onMounted(() => {
             {{ l.label }}<Icon v-if="l.children" name="chevron" :size="14" />
           </a>
           <div v-if="l.children" class="drop" :class="{ show: cropsOpen }">
-            <a v-for="c in l.children" :key="c" href="#crops" @click.prevent="go('crops')">{{ c }}</a>
+            <NuxtLink v-for="c in l.children" :key="c" :to="`/shop?category=${encodeURIComponent(c)}`" @click="open = false; cropsOpen = false">{{ c }}</NuxtLink>
           </div>
+        </div>
+        <div class="item">
+          <NuxtLink to="/shop" class="shop-nav-pill" @click="open = false">Shop Now</NuxtLink>
         </div>
       </nav>
 
       <div class="tools">
-        <button aria-label="Search" @click="go('shop')"><Icon name="search" :size="20" /></button>
-        <NuxtLink to="/login" aria-label="Account" class="hide-sm account"><Icon name="user" :size="20" /></NuxtLink>
-        <button aria-label="Cart" class="cart" @click="go('shop')">
+        <NuxtLink to="/shop?focus=search" aria-label="Search products" class="tool-btn"><Icon name="search" :size="20" /></NuxtLink>
+        <NuxtLink :to="accountLink" :aria-label="user ? 'Account' : 'Sign in'" class="hide-sm tool-btn account">
+          <Icon name="user" :size="20" />
+        </NuxtLink>
+        <NuxtLink to="/shop?drawer=cart" aria-label="Cart" class="tool-btn cart">
           <Icon name="cart" :size="20" />
-          <span class="badge" :key="cart">{{ cart }}</span>
-        </button>
-        <button class="burger" aria-label="Menu" @click="open = !open"><Icon :name="open ? 'close' : 'menu'" :size="24" /></button>
+          <span class="badge" :key="cartCount">{{ cartCount }}</span>
+        </NuxtLink>
+        <button class="burger" aria-label="Menu" :aria-expanded="open" @click="open = !open"><Icon :name="open ? 'close' : 'menu'" :size="24" /></button>
       </div>
     </div>
   </header>
@@ -75,39 +85,44 @@ onMounted(() => {
 .scrolled .bar { height: 76px; }
 .brand { display: block; transform-origin: left center; transform: scale(1); transition: transform 0.4s var(--ease); }
 .scrolled .brand { transform: scale(0.7); }
-.nav { display: flex; gap: 6px; }
+.nav { display: flex; align-items: center; gap: 4px; }
 .item { position: relative; }
-.item > a { display: flex; align-items: center; gap: 4px; padding: 10px 16px; font-size: 0.93rem; font-weight: 500; color: var(--green-900); position: relative; }
-.item > a::after { content: ''; position: absolute; left: 16px; right: 16px; bottom: 2px; height: 2px; background: var(--green-800); transform: scaleX(0); transform-origin: left; transition: transform 0.45s var(--ease); }
+.item > a { display: flex; align-items: center; gap: 4px; padding: 10px 14px; font-size: 0.92rem; font-weight: 500; color: var(--green-900); position: relative; }
+.item > a::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: 2px; height: 2px; background: var(--green-800); transform: scaleX(0); transform-origin: left; transition: transform 0.45s var(--ease); }
 .item > a:hover::after, .item > a.on::after { transform: scaleX(1); }
+.shop-nav-pill { border-radius: 999px; background: var(--green-800); color: #fff !important; padding: 8px 16px !important; font-weight: 600 !important; margin-left: 4px; }
+.shop-nav-pill::after { display: none !important; }
+.shop-nav-pill:hover { background: var(--green-700); }
 .drop { position: absolute; top: 100%; left: 0; min-width: 180px; background: #fff; border-radius: 14px; padding: 8px; box-shadow: 0 20px 40px -16px rgba(18, 48, 27, 0.35); opacity: 0; transform: translateY(8px); pointer-events: none; transition: 0.3s var(--ease); }
 .drop.show { opacity: 1; transform: none; pointer-events: auto; }
-.drop a { display: block; padding: 10px 14px; border-radius: 9px; font-size: 0.9rem; }
+.drop a { display: block; padding: 10px 14px; border-radius: 9px; font-size: 0.9rem; color: var(--green-900); }
 .drop a:hover { background: var(--green-100); }
 .tools { display: flex; align-items: center; gap: 8px; }
-.tools button { padding: 8px; border-radius: 50%; color: var(--green-900); transition: background 0.3s; position: relative; }
-.tools button:hover { background: rgba(28, 74, 42, 0.1); }
+.tools .tool-btn, .tools button { display: grid; place-items: center; padding: 8px; border-radius: 50%; color: var(--green-900); transition: background 0.3s; position: relative; }
+.tools .tool-btn:hover, .tools button:hover { background: rgba(28, 74, 42, 0.1); }
 .badge { position: absolute; top: 0; right: 0; min-width: 18px; height: 18px; border-radius: 9px; background: var(--green-800); color: #fff; font-size: 0.65rem; display: grid; place-items: center; font-weight: 600; animation: pop 0.5s var(--ease); }
 @keyframes pop { 0% { transform: scale(0.4); } 60% { transform: scale(1.35); } 100% { transform: scale(1); } }
 .burger { display: none; }
 
-@media (max-width: 960px) {
-  .burger { display: block; }
-  .hide-sm { display: none; }
-  .nav { position: fixed; inset: 76px 0 auto 0; flex-direction: column; background: var(--cream); padding: 12px 24px 28px; gap: 0; transform: translateY(-120%); transition: transform 0.55s var(--ease); box-shadow: 0 30px 40px -20px rgba(0, 0, 0, 0.3); max-height: calc(100vh - 76px); overflow: auto; }
+@media (max-width: 1060px) {
+  .burger { display: grid; }
+  .hide-sm { display: none !important; }
+  .nav { position: fixed; inset: 76px 0 auto 0; flex-direction: column; align-items: stretch; background: var(--cream); padding: 12px 24px 28px; gap: 0; transform: translateY(-120%); transition: transform 0.55s var(--ease); box-shadow: 0 30px 40px -20px rgba(0, 0, 0, 0.3); max-height: calc(100vh - 76px); overflow: auto; }
   .nav.open { transform: none; }
   .item > a { padding: 14px 4px; font-size: 1.05rem; border-bottom: 1px solid rgba(28, 74, 42, 0.1); }
   .item > a::after { display: none; }
+  .shop-nav-pill { margin: 14px 0 0; justify-content: center; padding: 12px 18px !important; }
   .drop { display: none; }
 }
 
 /* Transparent, white header while over the hero photo */
 .hdr:not(.scrolled) { background: linear-gradient(rgba(6, 26, 13, 0.55), rgba(6, 26, 13, 0)); backdrop-filter: none; box-shadow: none; }
-.hdr:not(.scrolled) .item > a, .hdr:not(.scrolled) .tools button { color: #fff; }
+.hdr:not(.scrolled) .item > a:not(.shop-nav-pill), .hdr:not(.scrolled) .tools .tool-btn, .hdr:not(.scrolled) .tools button { color: #fff; }
+.hdr:not(.scrolled) .shop-nav-pill { background: linear-gradient(135deg, #e6c474, #bf9137); color: #12301b !important; }
 .hdr:not(.scrolled) .item > a::after { background: var(--gold-soft); }
-.hdr:not(.scrolled) .tools button:hover { background: rgba(255, 255, 255, 0.16); }
+.hdr:not(.scrolled) .tools .tool-btn:hover, .hdr:not(.scrolled) .tools button:hover { background: rgba(255, 255, 255, 0.16); }
 .hdr:not(.scrolled) .badge { background: var(--gold-soft); color: #12301b; }
-@media (max-width: 960px) {
-  .hdr:not(.scrolled) .nav .item > a { color: var(--green-900); }
+@media (max-width: 1060px) {
+  .hdr:not(.scrolled) .nav .item > a:not(.shop-nav-pill) { color: var(--green-900); }
 }
 </style>
