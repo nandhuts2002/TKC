@@ -40,11 +40,10 @@ const orderSchema = new mongoose.Schema({
 }, { timestamps: true })
 
 // Every order starts its timeline with the status it was created in.
-orderSchema.pre('validate', function seedHistory(next) {
+orderSchema.pre('validate', function seedHistory() {
   if (this.isNew && !this.statusHistory.length) {
     this.statusHistory.push({ status: this.status, note: 'Order placed' })
   }
-  next()
 })
 
 export default mongoose.model('Order', orderSchema)

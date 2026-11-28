@@ -104,7 +104,7 @@ async function reserveStock(items) {
       const updated = await Product.findOneAndUpdate(
         { _id: item.product, active: true, stock: { $gte: item.quantity } },
         { $inc: { stock: -item.quantity } },
-        { new: true }
+        { returnDocument: 'after' }
       )
       if (!updated) {
         const err = new Error(`Insufficient stock for ${item.name}`)
@@ -277,6 +277,10 @@ export async function updateStatus(req, res, next) {
       log.info('ORDER', `Order ${order._id} status ${order.status} → ${status}`)
       order.status = status
       order.statusHistory.push({ status, note: String(req.body.note || '').slice(0, 200) })
+      // Cash on delivery is collected at the door, so delivery settles the payment.
+      if (status === 'delivered' && order.payment.method === 'cod' && order.payment.status === 'pending') {
+        order.payment.status = 'paid'
+      }
       await order.save()
     }
     await order.populate('user', 'name email')

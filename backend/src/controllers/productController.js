@@ -17,7 +17,7 @@ export async function create(req, res, next) {
 
 export async function update(req, res, next) {
   try {
-    const product = await Product.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true })
+    const product = await Product.findByIdAndUpdate(req.params.id, req.body, { returnDocument: 'after', runValidators: true })
     if (!product) return res.status(404).json({ message: 'Product not found' })
     res.json(product)
   } catch (error) { next(error) }

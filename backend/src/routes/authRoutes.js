@@ -5,6 +5,7 @@ import {
   me,
   register,
   requestOtp,
+  saveAddress,
   syncWishlist,
   toggleWishlist,
   verifyOtp
@@ -18,6 +19,7 @@ router.post('/otp/request', requestOtp)
 router.post('/otp/verify', verifyOtp)
 router.post('/logout', logout)
 router.get('/me', requireAuth, me)
+router.put('/address', requireAuth, saveAddress)
 router.post('/wishlist/toggle', requireAuth, toggleWishlist)
 router.post('/wishlist/sync', requireAuth, syncWishlist)
 export default router

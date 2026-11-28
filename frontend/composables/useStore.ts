@@ -21,6 +21,15 @@ export interface CartItem {
   stock?: number
 }
 
+export interface SavedAddress {
+  name: string
+  phone: string
+  address: string
+  city: string
+  state: string
+  pincode: string
+}
+
 export interface StoreUser {
   id: string
   name: string
@@ -28,6 +37,7 @@ export interface StoreUser {
   role: 'customer' | 'admin'
   emailVerified?: boolean
   wishlist?: string[]
+  address?: SavedAddress | null
 }
 
 const CART_KEY = 'tkc-cart'

@@ -459,7 +459,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
             </div>
           </header>
 
-          <div class="d-body">
+          <div class="d-body" data-lenis-prevent>
             <!-- progress -->
             <section class="d-sec">
               <div v-if="selected.status === 'cancelled'" class="cancelled-note"><Icon name="close" :size="18" /> This order was cancelled.</div>
@@ -701,7 +701,7 @@ small { display: block; color: var(--muted); font-size: 0.78rem; font-weight: 40
 .d-head-r { display: flex; align-items: center; gap: 12px; }
 .x { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #f1ede2; }
 .x:hover { background: #e6e0d0; }
-.d-body { flex: 1; overflow-y: auto; padding: 18px 26px 40px; display: grid; gap: 14px; align-content: start; }
+.d-body { flex: 1; min-height: 0; overscroll-behavior: contain; overflow-y: auto; padding: 18px 26px 40px; display: grid; gap: 14px; align-content: start; }
 .d-sec { background: #fff; border: 1px solid #e9e4d8; border-radius: 12px; padding: 18px; }
 .d-sec h3 { font-family: var(--sans); font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 12px; }
 .d-sec p { font-size: 0.92rem; line-height: 1.55; }

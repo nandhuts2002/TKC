@@ -31,6 +31,7 @@ function serializeUser(user) {
     email: user.email,
     role: user.role,
     emailVerified: Boolean(user.emailVerified),
+    address: user.address?.address ? user.address.toObject() : null,
     wishlist: (user.wishlist || []).map((id) => id.toString())
   }
 }
@@ -196,9 +197,44 @@ export async function login(req, res, next) {
 }
 
 export async function me(req, res) {
-  const user = await User.findById(req.auth.id).select('name email role emailVerified wishlist')
+  const user = await User.findById(req.auth.id).select('name email role emailVerified wishlist address')
   if (!user) return res.status(401).json({ message: 'Session expired' })
   res.json({ user: serializeUser(user) })
+}
+
+// Saved delivery address, so checkout can be pre-filled next time.
+export async function saveAddress(req, res, next) {
+  try {
+    const user = await User.findById(req.auth.id)
+    if (!user) return res.status(401).json({ message: 'Session expired' })
+
+    if (req.body?.clear) {
+      user.address = undefined
+      await user.save()
+      return res.json({ address: null })
+    }
+
+    const raw = req.body?.address || {}
+    const address = {
+      name: String(raw.name || '').trim().slice(0, 100),
+      phone: String(raw.phone || '').trim().slice(0, 20),
+      address: String(raw.address || '').trim().slice(0, 300),
+      city: String(raw.city || '').trim().slice(0, 80),
+      state: String(raw.state || '').trim().slice(0, 80),
+      pincode: String(raw.pincode || '').trim()
+    }
+    if (address.name.length < 2 || address.address.length < 5 || address.city.length < 2 || address.state.length < 2) {
+      return res.status(400).json({ message: 'Please complete the address' })
+    }
+    if (!/^[+\d\s-]{8,16}$/.test(address.phone)) return res.status(400).json({ message: 'Enter a valid phone number' })
+    if (!/^\d{6}$/.test(address.pincode)) return res.status(400).json({ message: 'Enter a valid 6-digit PIN code' })
+
+    user.address = address
+    await user.save()
+    res.json({ address: user.address.toObject() })
+  } catch (err) {
+    next(err)
+  }
 }
 
 export async function toggleWishlist(req, res, next) {

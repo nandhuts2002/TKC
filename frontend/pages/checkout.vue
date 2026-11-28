@@ -29,6 +29,9 @@ const busy = ref(false)
 const ready = ref(false)
 const error = ref('')
 
+const saveAddress = ref(true)
+const hasSavedAddress = ref(false)
+
 const shipping = ref({
   name: '',
   phone: '',
@@ -60,6 +63,10 @@ onMounted(async () => {
   }
 
   shipping.value.name = me.name || ''
+  if (me.address?.address) {
+    shipping.value = { ...shipping.value, ...me.address }
+    hasSavedAddress.value = true
+  }
   items.value = isBuyNow.value ? getBuyNowItems() : [...cart.value]
 
   try {
@@ -85,10 +92,42 @@ function finishOrder(orderId: string) {
   router.push(`/orders-confirmed?orderId=${encodeURIComponent(orderId)}`)
 }
 
+async function persistAddress() {
+  if (!saveAddress.value) return
+  try {
+    const res = await fetch(`${base}/auth/address`, {
+      method: 'PUT',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ address: shipping.value })
+    })
+    if (res.ok) {
+      const data = await res.json()
+      hasSavedAddress.value = true
+      if (user.value) user.value.address = data.address
+    }
+  } catch {}
+}
+
+async function clearSavedAddress() {
+  try {
+    await fetch(`${base}/auth/address`, {
+      method: 'PUT',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ clear: true })
+    })
+  } catch {}
+  hasSavedAddress.value = false
+  if (user.value) user.value.address = null
+  shipping.value = { name: user.value?.name || '', phone: '', address: '', city: '', state: '', pincode: '' }
+}
+
 async function placeOrder() {
   if (!items.value.length) return
   busy.value = true
   error.value = ''
+  await persistAddress()
 
   try {
     if (paymentMethod.value === 'cod') {
@@ -195,12 +234,21 @@ const fmt = (n: number) => '₹' + Number(n || 0).toLocaleString('en-IN')
         </div>
 
         <form v-else @submit.prevent="placeOrder">
+          <div v-if="hasSavedAddress" class="wide saved-note">
+            <span>Using your saved delivery address</span>
+            <button type="button" @click="clearSavedAddress">Remove saved address</button>
+          </div>
           <label>Full name<input v-model="shipping.name" required /></label>
           <label>Phone number<input v-model="shipping.phone" type="tel" placeholder="10-digit mobile number" required /></label>
           <label class="wide">Delivery address<textarea v-model="shipping.address" placeholder="House / Flat, Street, Landmark" required /></label>
           <label>City<input v-model="shipping.city" required /></label>
           <label>State<input v-model="shipping.state" required /></label>
           <label>PIN code<input v-model="shipping.pincode" pattern="[0-9]{6}" placeholder="6-digit PIN" required /></label>
+
+          <label class="wide save-addr">
+            <input v-model="saveAddress" type="checkbox" />
+            <span>Save this address for next time</span>
+          </label>
 
           <div class="wide payment-box">
             <span class="pay-title">Choose Payment Method</span>
@@ -288,6 +336,11 @@ textarea { min-height: 84px; }
 
 .payment-box { display: grid; gap: 10px; margin-top: 6px; }
 .pay-title { font-size: 0.84rem; font-weight: 700; color: var(--green-900); }
+.saved-note { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-radius: 10px; background: #eef4ea; color: var(--green-800); font-size: 0.84rem; font-weight: 600; }
+.saved-note button { color: #9a2f25; font-weight: 600; font-size: 0.8rem; }
+.saved-note button:hover { text-decoration: underline; }
+label.save-addr { display: flex; align-items: center; gap: 10px; font-weight: 500; font-size: 0.9rem; cursor: pointer; }
+label.save-addr input { width: 17px; height: 17px; margin: 0; accent-color: var(--green-800); }
 .pay-options { display: grid; gap: 10px; }
 .pay-opt { display: flex; align-items: flex-start; gap: 12px; border: 1.5px solid rgba(28, 74, 42, 0.18); border-radius: 14px; padding: 14px; cursor: pointer; background: #fdfcf9; transition: 0.2s; }
 .pay-opt.active { border-color: var(--green-800); background: #f2f7f0; }

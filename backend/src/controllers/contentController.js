@@ -18,7 +18,7 @@ export async function createGallery(req, res, next) {
 
 export async function updateGallery(req, res, next) {
   try {
-    const item = await GalleryItem.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true })
+    const item = await GalleryItem.findByIdAndUpdate(req.params.id, req.body, { returnDocument: 'after', runValidators: true })
     if (!item) return res.status(404).json({ message: 'Gallery item not found' })
     res.json(item)
   } catch (error) { next(error) }
@@ -42,7 +42,7 @@ export async function upsertLanding(req, res, next) {
     const item = await LandingContent.findOneAndUpdate(
       { section: req.params.section },
       { $set: req.body, section: req.params.section },
-      { new: true, upsert: true, runValidators: true }
+      { returnDocument: 'after', upsert: true, runValidators: true }
     )
     res.json(item)
   } catch (error) { next(error) }
