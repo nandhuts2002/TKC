@@ -14,6 +14,6 @@ await seedAdminAndProducts()
 
 app.listen(port, () => {
   log.ok('SERVER', `TKC backend listening on http://localhost:${port}`)
-  log.info('SERVER', `SMTP: ${process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS ? `configured (${process.env.SMTP_USER})` : 'NOT configured — OTPs will only print here'}`)
+  log.info('SERVER', `Gmail: ${process.env.GMAIL_CLIENT_ID && process.env.GMAIL_CLIENT_SECRET && process.env.GMAIL_REFRESH_TOKEN && process.env.GMAIL_USER ? `configured (${process.env.GMAIL_USER})` : 'NOT configured — OTPs will only print here'}`)
   log.info('SERVER', `Razorpay: ${process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET ? `configured (${process.env.RAZORPAY_KEY_ID})` : 'NOT configured'}`)
 })

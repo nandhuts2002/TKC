@@ -7,7 +7,8 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "seed": "node src/seed/seedAdmin.js"
+    "seed": "node src/seed/seedAdmin.js",
+    "gmail:token": "node src/scripts/getGmailToken.js"
   },
   "keywords": [],
   "author": "",

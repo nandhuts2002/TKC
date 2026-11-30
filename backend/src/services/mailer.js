@@ -1,23 +1,62 @@
 import nodemailer from 'nodemailer'
 import { log } from '../utils/logger.js'
 
-export function isSmtpConfigured() {
-  return Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS)
+// Gmail API (OAuth2) mailer — sends over HTTPS, no SMTP involved.
+// nodemailer is used only to build the MIME message; delivery is via users.messages.send.
+const mimeBuilder = nodemailer.createTransport({ streamTransport: true, buffer: true, newline: 'unix' })
+
+export function isGmailConfigured() {
+  return Boolean(
+    process.env.GMAIL_CLIENT_ID &&
+    process.env.GMAIL_CLIENT_SECRET &&
+    process.env.GMAIL_REFRESH_TOKEN &&
+    process.env.GMAIL_USER
+  )
+}
+
+let cachedToken = { value: null, expiresAt: 0 }
+
+async function getAccessToken() {
+  if (cachedToken.value && Date.now() < cachedToken.expiresAt - 60_000) return cachedToken.value
+  const res = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      client_id: process.env.GMAIL_CLIENT_ID,
+      client_secret: process.env.GMAIL_CLIENT_SECRET,
+      refresh_token: process.env.GMAIL_REFRESH_TOKEN,
+      grant_type: 'refresh_token'
+    })
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok || !data.access_token) {
+    throw new Error(`Gmail token refresh failed: ${data.error_description || data.error || res.status}`)
+  }
+  cachedToken = { value: data.access_token, expiresAt: Date.now() + (data.expires_in || 3600) * 1000 }
+  return cachedToken.value
+}
+
+async function gmailSend({ from, to, subject, text, html }) {
+  const { message } = await mimeBuilder.sendMail({ from, to, subject, text, html })
+  const raw = message.toString('base64url')
+  const token = await getAccessToken()
+  const res = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ raw })
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(`Gmail API error: ${data.error?.message || res.status}`)
+  return data
 }
 
 function getTransporter() {
-  if (!isSmtpConfigured()) return null
-  const port = Number(process.env.SMTP_PORT || 587)
-  const secure = String(process.env.SMTP_SECURE || '').toLowerCase() === 'true' || port === 465
-  return nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port,
-    secure,
-    auth: {
-      user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASS
-    }
-  })
+  if (!isGmailConfigured()) return null
+  return { sendMail: async (msg) => ({ messageId: (await gmailSend(msg)).id }) }
+}
+
+function fromAddress() {
+  return process.env.GMAIL_FROM || `TKC Plantations <${process.env.GMAIL_USER}>`
 }
 
 export async function sendOtpEmail({ to, code, name = '', purpose = 'login' }) {
@@ -32,11 +71,11 @@ export async function sendOtpEmail({ to, code, name = '', purpose = 'login' }) {
       err.status = 503
       throw err
     }
-    log.warn('MAIL', `SMTP not configured — OTP for ${to} was NOT emailed (use the code above)`)
+    log.warn('MAIL', `Gmail not configured — OTP for ${to} was NOT emailed (use the code above)`)
     return { delivered: false, preview: true }
   }
 
-  const from = process.env.SMTP_FROM || process.env.SMTP_USER
+  const from = fromAddress()
   try {
   const info = await transporter.sendMail({
     from,
@@ -76,11 +115,11 @@ export async function sendOtpEmail({ to, code, name = '', purpose = 'login' }) {
 export async function sendOrderConfirmationEmail({ to, name, order }) {
   const transporter = getTransporter()
   if (!transporter || !to) {
-    log.warn('MAIL', `Order confirmation skipped (${!to ? 'no recipient' : 'SMTP not configured'})`)
+    log.warn('MAIL', `Order confirmation skipped (${!to ? 'no recipient' : 'Gmail not configured'})`)
     return
   }
 
-  const from = process.env.SMTP_FROM || process.env.SMTP_USER
+  const from = fromAddress()
   const itemRows = (order.items || [])
     .map((it) => `<tr><td style="padding:8px 0;border-bottom:1px solid #eee;">${it.name} × ${it.quantity}</td><td style="padding:8px 0;border-bottom:1px solid #eee;text-align:right;">₹${Number(it.price * it.quantity).toLocaleString('en-IN')}</td></tr>`)
     .join('')
