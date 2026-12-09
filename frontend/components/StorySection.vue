@@ -23,8 +23,8 @@ const chapters = [
   },
   {
     year: '2015', title: 'A new generation',
-    text: 'His son, Chris Kuriakose, takes over management of the plantation, carrying its traditions into a new generation.',
-    person: 'Chris Kuriakose', role: 'Managing the plantation', photo: '', kind: 'portrait'
+    text: 'His son, Kriss Kuriakose, takes over management of the plantation, carrying its traditions into a new generation.',
+    person: 'Kriss Kuriakose', role: 'Managing the plantation', photo: '', kind: 'portrait'
   },
   {
     year: 'Today', title: 'Cardamom-led cultivation',
